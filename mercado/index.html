@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mercado — Fallout 76</title>
+<style>
+*{box-sizing:border-box}body{background:#171a16;color:#eee9dc;font:16px system-ui;margin:auto;max-width:850px;padding:16px}h1,h2{color:#b5d65c}button,input,select,textarea{font:inherit;padding:10px;border:1px solid #687154;border-radius:8px;background:#24291f;color:inherit;max-width:100%}button{cursor:pointer;color:#d2ed87}section,article{border:1px solid #454d3b;border-radius:12px;padding:14px;margin:12px 0}label{display:block;margin:8px 0}input,select,textarea{width:100%}button{margin:4px 0}small{color:#c0c5b7}img{max-width:100%;max-height:360px} .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:100px}.price{color:#c8e67a;font-weight:bold}a{color:#c8e67a}textarea{min-height:100px} [hidden]{display:none!important}
+</style>
+<h1>Mercado Fallout 76</h1>
+<p>Catálogo pessoal de anúncios. Importe capturas, revise o OCR e compare preços.</p>
+<section><h2>Importar capturas</h2>
+<label>Selecionar pasta local<input id="folder" type="file" accept="image/*" multiple webkitdirectory></label>
+<label>Ou selecionar imagens<input id="files" type="file" accept="image/*" multiple></label>
+<button id="scan">Processar imagens</button><p id="status" role="status"></p>
+<small>A seleção da pasta depende do navegador. No Android, se não funcionar, selecione as imagens. O OCR exige internet na primeira carga. Não há sincronização automática com Drive nesta versão.</small></section>
+<section id="review" hidden><h2>Revisar anúncio</h2><img id="preview" alt="Captura selecionada">
+<label>Nome do jogador<input id="seller"></label>
+<label>Texto reconhecido<textarea id="raw"></textarea></label>
+<div id="items"></div><button id="add">Adicionar item</button><button id="save">Salvar e continuar</button><button id="skip">Ignorar imagem</button></section>
+<section><h2>Pesquisar anúncios</h2>
+<label>Item ou jogador<input id="search" placeholder="Pesquisar"></label>
+<div class="row"><label>Preço máximo<input id="max" type="number" min="0"></label><label>Ordenar<select id="sort"><option value="item">Item A–Z</option><option value="price">Menor preço</option><option value="high">Maior preço</option><option value="seller">Jogador A–Z</option><option value="date">Mais recente</option></select></label></div>
+<p id="count"></p><div id="results"></div>
+<button id="export">Exportar banco JSON</button><label>Restaurar backup<input type="file" id="restore" accept=".json,application/json"></label></section>
+<script src="app.js"></script></html>
