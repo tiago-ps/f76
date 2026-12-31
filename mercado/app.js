@@ -70,7 +70,7 @@ async function next(){
  $('review').hidden=true;current=null;
  while(queue.length){
   let f=queue.shift(),h=await hash(f);
-  if(records.some(r=>r.hash===h))continue;
+  // Permite reprocessar uma captura já cadastrada com o parser atualizado.
   status('Reconhecendo '+f.name+'…');
   let t='',preview=f;try{preview=await decodeImage(f);let bitmap=await createImageBitmap(preview);let canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;canvas.getContext('2d').drawImage(bitmap,0,0);bitmap.close();let res=await worker.recognize(canvas);t=res.data.text}catch(e){status('Falha no OCR: '+(e?.message||String(e))+' — revise manualmente.');}
   review(f,h,t,preview);return;
@@ -83,7 +83,7 @@ $('scan').onclick=async()=>{let fs=[...$('folder').files,...$('files').files].fi
 $('add').onclick=()=>addRow();
 $('skip').onclick=()=>next().catch(e=>status(e.message));
 $('save').onclick=async()=>{if(!current)return;let seller=$('seller').value.trim(),category=$('category').value.trim();let items=[...$('items').children].map(d=>({name:d.children[0].value.trim(),stars:Number(d.children[1].value)||0,quantity:Math.max(1,Number(d.children[2].value)||1),price:Number(d.children[3].value)})).filter(x=>x.name&&Number.isFinite(x.price)&&x.price>=0);if(!seller||!items.length){status('Informe o jogador e pelo menos um item.');return}
- records.push({hash:current.hash,seller,category,items,date:new Date().toISOString(),filename:current.file.name,image:current.preview||current.file});try{await persist();render();await next()}catch(e){status('Erro ao salvar: '+e.message)}
+ let updated={hash:current.hash,seller,category,items,date:new Date().toISOString(),filename:current.file.name,image:current.preview||current.file};let oldIndex=records.findIndex(r=>r.hash===current.hash);if(oldIndex>=0)records[oldIndex]=updated;else records.push(updated);try{await persist();render();await next()}catch(e){status('Erro ao salvar: '+e.message)}
 };
 function render(){
  let q=norm($('search').value),max=$('max').value,sort=$('sort').value;
