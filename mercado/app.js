@@ -33,7 +33,13 @@ function parse(t){
   if(headings.includes(clean))category=clean==='MODS'?'Mods':clean.charAt(0)+clean.slice(1).toLowerCase();
   let sm=l.match(/(?:vendedor|jogador|vendor|player)\s*[:\-]\s*([\w.-]+)/i);
   if(sm)seller=sm[1];
-  else if(!seller&&/^[A-Z0-9_]{4,24}$/.test(l)&&!headings.includes(clean))seller=l;
+  // O nome do vendedor aparece como cabeçalho em caixa alta, frequentemente com underscore.
+  if(!seller){
+   let candidate=(l.match(/[A-Z][A-Z0-9]{2,}(?:_[A-Z0-9]+)+/)||[])[0];
+   let whole=l.replace(/^[^A-Z0-9]+|[^A-Z0-9_]+$/g,'').trim();
+   if(!candidate&&/^[A-Z0-9_]{4,24}$/.test(whole)&&!headings.includes(clean))candidate=whole;
+   if(candidate&&!headings.includes(candidate.replace(/[^A-Z]/g,'')))seller=candidate;
+  }
  }
  for(let l of lines){
   // O preço fica na coluna direita; remove separadores e símbolo de tampinha.
@@ -57,8 +63,8 @@ function parse(t){
 function addRow(name='',price='',stars=0,quantity=1){
  let div=document.createElement('div');div.className='row item-row';
  let a=document.createElement('input'),st=document.createElement('input'),q=document.createElement('input'),b=document.createElement('input'),del=document.createElement('button');
- a.placeholder='Nome do mod';a.value=name;
- st.type='number';st.min=0;st.max=4;st.placeholder='Estrelas';st.value=stars||'';
+ a.placeholder='Nome do item / esquema / mod';a.value=name;
+ st.type='number';st.min=0;st.max=4;st.placeholder='Estrelas (0 se não houver)';st.value=stars||'';
  q.type='number';q.min=1;q.placeholder='Qtd.';q.value=quantity||1;
  b.type='number';b.min=0;b.placeholder='Preço';b.value=price||'';
  del.textContent='Remover';del.onclick=()=>div.remove();div.append(a,st,q,b,del);$('items').append(div);
