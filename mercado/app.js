@@ -26,20 +26,45 @@ async function decodeImage(f){
 function loadOCR(){return new Promise((ok,no)=>{if(window.Tesseract)return ok();let s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.append(s)})}
 async function hash(f){let b=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function parse(t){
- let lines=t.split(/\n/).map(x=>x.trim()).filter(Boolean),items=[],seller='';
- for(let i=0;i<lines.length;i++){
-  let l=lines[i],m=l.match(/(?:^|\s)([\d][\d., ]{0,8})\s*(?:caps|tampinhas)?\s*$/i);
-  if(m){let p=Number(m[1].replace(/\D/g,''));let name=l.slice(0,m.index).trim();if(!name&&i>0&&!/\d/.test(lines[i-1]))name=lines[i-1];if(name&&p>0&&p<=40000)items.push({name,price:p});}
-  let s=l.match(/(?:vendedor|jogador|vendor|player)\s*[:\-]\s*(.+)/i);if(s)seller=s[1];
+ let lines=t.split(/\n/).map(x=>x.trim()).filter(Boolean),items=[],seller='',category='';
+ const headings=['ANOTACOES','SUCATA','MODS','ARMAS','ARMADURAS','COMIDA','AJUDA'];
+ for(let l of lines){
+  let clean=l.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z]/g,'');
+  if(headings.includes(clean))category=clean==='MODS'?'Mods':clean.charAt(0)+clean.slice(1).toLowerCase();
+  let sm=l.match(/(?:vendedor|jogador|vendor|player)\s*[:\-]\s*([\w.-]+)/i);
+  if(sm)seller=sm[1];
+  else if(!seller&&/^[A-Z0-9_]{4,24}$/.test(l)&&!headings.includes(clean))seller=l;
  }
- return {seller,items};
+ for(let l of lines){
+  // O preço fica na coluna direita; remove separadores e símbolo de tampinha.
+  let pm=l.match(/(?:^|\s)(\d[\d., ]{2,8})\s*(?:caps|tampinhas)?\s*(?:[¢©©]|C)?\s*$/i);
+  if(!pm)continue;
+  let price=Number(pm[1].replace(/\D/g,''));
+  if(!price||price>40000)continue;
+  let left=l.slice(0,pm.index+pm[0].length-pm[0].trimStart().length).trim();
+  left=left.replace(/[\s¢©C]+$/i,'').trim();
+  // Estrelas podem ser reconhecidas como ★, *, % ou pequenos pontos.
+  let starMatch=left.match(/^\s*((?:[★☆*%•·]\s*){1,5})/);
+  let stars=starMatch?(starMatch[1].match(/[★☆*%•·]/g)||[]).length:0;
+  if(starMatch)left=left.slice(starMatch[0].length).trim();
+  left=left.replace(/^[|:;.,\-]+/,'').trim();
+  let quantity=1,q=left.match(/\s*\((\d{1,3})\)\s*$/);
+  if(q){quantity=Math.max(1,Number(q[1]));left=left.slice(0,q.index).trim();}
+  if(left)items.push({name:left,stars,quantity,price});
+ }
+ return {seller,category,items};
 }
-function addRow(name='',price=''){
- let div=document.createElement('div');div.className='row';let a=document.createElement('input'),b=document.createElement('input'),del=document.createElement('button');
- a.placeholder='Nome do item';a.value=name;b.type='number';b.min=0;b.placeholder='Preço';b.value=price;del.textContent='Remover';del.onclick=()=>div.remove();div.append(a,b,del);$('items').append(div);
+function addRow(name='',price='',stars=0,quantity=1){
+ let div=document.createElement('div');div.className='row item-row';
+ let a=document.createElement('input'),st=document.createElement('input'),q=document.createElement('input'),b=document.createElement('input'),del=document.createElement('button');
+ a.placeholder='Nome do mod';a.value=name;
+ st.type='number';st.min=0;st.max=4;st.placeholder='Estrelas';st.value=stars||'';
+ q.type='number';q.min=1;q.placeholder='Qtd.';q.value=quantity||1;
+ b.type='number';b.min=0;b.placeholder='Preço';b.value=price||'';
+ del.textContent='Remover';del.onclick=()=>div.remove();div.append(a,st,q,b,del);$('items').append(div);
 }
 function review(f,hashValue,t,preview=f){
- current={file:f,hash:hashValue,preview};let p=parse(t);$('seller').value=p.seller;$('raw').value=t;$('items').replaceChildren();(p.items.length?p.items:[{}]).forEach(x=>addRow(x.name,x.price));if($('preview').src.startsWith('blob:'))URL.revokeObjectURL($('preview').src);$('preview').src=URL.createObjectURL(preview);$('review').hidden=false;$('review').scrollIntoView();
+ current={file:f,hash:hashValue,preview};let p=parse(t);$('seller').value=p.seller;$('category').value=p.category||'';$('raw').value=t;$('items').replaceChildren();(p.items.length?p.items:[{}]).forEach(x=>addRow(x.name,x.price,x.stars,x.quantity));if($('preview').src.startsWith('blob:'))URL.revokeObjectURL($('preview').src);$('preview').src=URL.createObjectURL(preview);$('review').hidden=false;$('review').scrollIntoView();
 }
 async function next(){
  $('review').hidden=true;current=null;
@@ -57,15 +82,15 @@ $('scan').onclick=async()=>{let fs=[...$('folder').files,...$('files').files].fi
 };
 $('add').onclick=()=>addRow();
 $('skip').onclick=()=>next().catch(e=>status(e.message));
-$('save').onclick=async()=>{if(!current)return;let seller=$('seller').value.trim();let items=[...$('items').children].map(d=>({name:d.children[0].value.trim(),price:Number(d.children[1].value)})).filter(x=>x.name&&Number.isFinite(x.price)&&x.price>=0);if(!seller||!items.length){status('Informe o jogador e pelo menos um item.');return}
- records.push({hash:current.hash,seller,items,date:new Date().toISOString(),filename:current.file.name,image:current.preview||current.file});try{await persist();render();await next()}catch(e){status('Erro ao salvar: '+e.message)}
+$('save').onclick=async()=>{if(!current)return;let seller=$('seller').value.trim(),category=$('category').value.trim();let items=[...$('items').children].map(d=>({name:d.children[0].value.trim(),stars:Number(d.children[1].value)||0,quantity:Math.max(1,Number(d.children[2].value)||1),price:Number(d.children[3].value)})).filter(x=>x.name&&Number.isFinite(x.price)&&x.price>=0);if(!seller||!items.length){status('Informe o jogador e pelo menos um item.');return}
+ records.push({hash:current.hash,seller,category,items,date:new Date().toISOString(),filename:current.file.name,image:current.preview||current.file});try{await persist();render();await next()}catch(e){status('Erro ao salvar: '+e.message)}
 };
 function render(){
  let q=norm($('search').value),max=$('max').value,sort=$('sort').value;
  let list=records.flatMap(r=>r.items.map(i=>({...i,seller:r.seller,date:r.date,record:r}))).filter(i=>(norm(i.name).includes(q)||norm(i.seller).includes(q))&&(max===''||i.price<=Number(max)));
  list.sort((a,b)=>sort==='price'?a.price-b.price:sort==='high'?b.price-a.price:sort==='seller'?a.seller.localeCompare(b.seller):sort==='date'?b.date.localeCompare(a.date):a.name.localeCompare(b.name,'pt-BR'));
  $('count').textContent=list.length+' anúncios';$('results').replaceChildren();
- for(let i of list){let a=document.createElement('article'),h=document.createElement('strong'),p=document.createElement('p'),b=document.createElement('button');h.textContent=i.name;p.textContent=i.price.toLocaleString('pt-BR')+' tampinhas · '+i.seller+' · '+new Date(i.date).toLocaleDateString('pt-BR');p.className='price';b.textContent='Ver captura';b.onclick=()=>{let img=document.createElement('img');let u=URL.createObjectURL(i.record.image);img.src=u;img.onload=()=>URL.revokeObjectURL(u);a.append(img);b.remove()};a.append(h,p,b);$('results').append(a)}
+ for(let i of list){let a=document.createElement('article'),h=document.createElement('strong'),p=document.createElement('p'),b=document.createElement('button');h.textContent=i.name;p.textContent=(i.stars?'★'.repeat(i.stars)+' · ':'')+'Qtd. '+(i.quantity||1)+' · '+i.price.toLocaleString('pt-BR')+' tampinhas · '+i.seller+' · '+new Date(i.date).toLocaleDateString('pt-BR');p.className='price';b.textContent='Ver captura';b.onclick=()=>{let img=document.createElement('img');let u=URL.createObjectURL(i.record.image);img.src=u;img.onload=()=>URL.revokeObjectURL(u);a.append(img);b.remove()};a.append(h,p,b);$('results').append(a)}
 }
 for(let id of ['search','max','sort'])$(id).addEventListener('input',render);
 $('export').onclick=async()=>{let data=await Promise.all(records.map(async r=>({...r,image:await new Promise((ok,no)=>{let f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(r.image)})})));let u=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));let a=document.createElement('a');a.href=u;a.download='mercado-f76-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
