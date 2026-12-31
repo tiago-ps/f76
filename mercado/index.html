@@ -13,13 +13,13 @@
 <small>A seleção da pasta depende do navegador. No Android, se não funcionar, selecione as imagens. HEIC/HEIF são convertidos localmente antes do OCR. O OCR exige internet para carregar os componentes. Não há sincronização automática com Drive nesta versão.</small></section>
 <section id="review" hidden><h2>Revisar anúncio</h2><img id="preview" alt="Captura selecionada">
 <label>Nome do jogador<input id="seller"></label>
-<label>Categoria<input id="category" placeholder="Ex.: Mods"></label>
+
 <label>Texto reconhecido<textarea id="raw"></textarea></label>
-<div id="items"></div><button id="add">Adicionar item</button><button id="save">Salvar e continuar</button><button id="skip">Ignorar imagem</button></section>
+<p id="parsed-count" role="status"></p><div id="items"></div><button id="add">Adicionar item</button><button id="save">Salvar e continuar</button><button id="skip">Ignorar imagem</button></section>
 <section><h2>Pesquisar anúncios</h2>
 <label>Item ou jogador<input id="search" placeholder="Pesquisar"></label>
 <div class="row"><label>Preço máximo<input id="max" type="number" min="0"></label><label>Ordenar<select id="sort"><option value="item">Item A–Z</option><option value="price">Menor preço</option><option value="high">Maior preço</option><option value="seller">Jogador A–Z</option><option value="date">Mais recente</option></select></label></div>
 <p id="count"></p><div id="results"></div>
 <button id="export">Exportar banco JSON</button><label>Restaurar backup<input type="file" id="restore" accept=".json,application/json"></label></section>
 <style>.item-row input:first-child{flex:3}.item-row input:not(:first-child){flex:1;min-width:65px}</style>
-<script src="app.js?v=heic3"></script></html>
+<script src="app.js?v=heic4"></script></html>
