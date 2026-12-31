@@ -55,11 +55,15 @@ function parse(t){
   }
   if(!chosen)continue;
   let left=line.slice(0,chosen.index).trim().replace(/[\s¢©Cc]+$/,'').trim();
-  // Conta somente os símbolos que o OCR costuma usar no lugar das estrelas.
-  const sm=left.match(/^\s*((?:[★☆*%•·]\s*){1,5})/);
-  const stars=sm?Math.min(4,(sm[1].match(/[★☆*%•·]/g)||[]).length):0;
-  if(sm)left=left.slice(sm[0].length).trim();
-  // Remove qualquer pontuação/símbolo residual no começo do nome, sem tocar nas letras.
+  // O OCR separa os símbolos das estrelas com espaços e pode inserir um número ou travessão antes deles.
+  const prefix=left.match(/^(?:\s*(?:[★☆*%•·]|[-–—]|\d)\s*)+/);
+  const prefixText=prefix?prefix[0]:'';
+  const starCount=(prefixText.match(/[★☆*%•·]/g)||[]).length;
+  if(starCount){
+   left=left.slice(prefixText.length).trim();
+  }
+  const stars=Math.min(4,starCount);
+  // Remove pontuação residual no início do nome, sem remover letras ou números internos.
   left=left.replace(/^[^A-Za-zÀ-ÿ0-9]+/,'').trim();
   let quantity=1;
   const qm=left.match(/\s*\((\d{1,3})\)\s*$/);
