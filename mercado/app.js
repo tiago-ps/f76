@@ -8,7 +8,7 @@ async function init(){
 }
 function persist(){return new Promise((ok,no)=>{let t=db.transaction('data','readwrite');t.objectStore('data').put(records,'records');t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 function status(s){$('status').textContent=s}
-function loadOCR(){return new Promise((ok,no)=>{if(window.Tesseract)return ok();let s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.append(s)})}
+function loadOCR(){return new Promise((ok,no)=>{if(window.Tesseract)return ok();let s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.append(s)})}
 async function hash(f){let b=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function parse(t){
  let lines=t.split(/\n/).map(x=>x.trim()).filter(Boolean),items=[],seller='';
@@ -32,13 +32,13 @@ async function next(){
   let f=queue.shift(),h=await hash(f);
   if(records.some(r=>r.hash===h))continue;
   status('Reconhecendo '+f.name+'…');
-  let t='';try{let res=await worker.recognize(f);t=res.data.text}catch(e){status('Falha no OCR; revise manualmente.')}
+  let t='';try{let bitmap=await createImageBitmap(f);let canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;canvas.getContext('2d').drawImage(bitmap,0,0);bitmap.close();let res=await worker.recognize(canvas);t=res.data.text}catch(e){status('Falha no OCR: '+(e?.message||String(e))+' — revise manualmente.');}
   review(f,h,t);return;
  }
  status('Processamento concluído.');if(worker){await worker.terminate();worker=null} $('scan').disabled=false;
 }
 $('scan').onclick=async()=>{let fs=[...$('folder').files,...$('files').files].filter(f=>f.type.startsWith('image/'));if(!fs.length){status('Selecione imagens primeiro.');return}
- $('scan').disabled=true;queue=fs;try{status('Carregando OCR…');await loadOCR();worker=await Tesseract.createWorker('por+eng');await next()}catch(e){status('Não foi possível iniciar o OCR. Confira a conexão. '+e.message);$('scan').disabled=false}
+ $('scan').disabled=true;queue=fs;try{status('Carregando OCR…');await loadOCR();worker=await Tesseract.createWorker('por+eng',1,{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',langPath:'https://tessdata.projectnaptha.com/4.0.0',logger:m=>{if(m.status==='recognizing text')status('OCR: '+Math.round(m.progress*100)+'%')}});await next()}catch(e){status('Não foi possível iniciar o OCR. Confira a conexão. '+e.message);$('scan').disabled=false}
 };
 $('add').onclick=()=>addRow();
 $('skip').onclick=()=>next().catch(e=>status(e.message));
