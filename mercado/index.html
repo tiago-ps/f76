@@ -7,10 +7,10 @@
 <h1>Mercado Fallout 76</h1>
 <p>Catálogo pessoal de anúncios. Importe capturas, revise o OCR e compare preços.</p>
 <section><h2>Importar capturas</h2>
-<label>Selecionar pasta local<input id="folder" type="file" accept="image/*" multiple webkitdirectory></label>
-<label>Ou selecionar imagens<input id="files" type="file" accept="image/*" multiple></label>
+<label>Selecionar pasta local<input id="folder" type="file" accept="image/*,.heic,.heif" multiple webkitdirectory></label>
+<label>Ou selecionar imagens<input id="files" type="file" accept="image/*,.heic,.heif" multiple></label>
 <button id="scan">Processar imagens</button><p id="status" role="status"></p>
-<small>A seleção da pasta depende do navegador. No Android, se não funcionar, selecione as imagens. O OCR exige internet na primeira carga. Não há sincronização automática com Drive nesta versão.</small></section>
+<small>A seleção da pasta depende do navegador. No Android, se não funcionar, selecione as imagens. HEIC/HEIF são convertidos localmente antes do OCR. O OCR exige internet para carregar os componentes. Não há sincronização automática com Drive nesta versão.</small></section>
 <section id="review" hidden><h2>Revisar anúncio</h2><img id="preview" alt="Captura selecionada">
 <label>Nome do jogador<input id="seller"></label>
 <label>Texto reconhecido<textarea id="raw"></textarea></label>
@@ -20,4 +20,4 @@
 <div class="row"><label>Preço máximo<input id="max" type="number" min="0"></label><label>Ordenar<select id="sort"><option value="item">Item A–Z</option><option value="price">Menor preço</option><option value="high">Maior preço</option><option value="seller">Jogador A–Z</option><option value="date">Mais recente</option></select></label></div>
 <p id="count"></p><div id="results"></div>
 <button id="export">Exportar banco JSON</button><label>Restaurar backup<input type="file" id="restore" accept=".json,application/json"></label></section>
-<script src="app.js"></script></html>
+<script src="app.js?v=heic1"></script></html>
