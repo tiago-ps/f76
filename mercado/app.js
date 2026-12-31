@@ -26,36 +26,44 @@ async function decodeImage(f){
 function loadOCR(){return new Promise((ok,no)=>{if(window.Tesseract)return ok();let s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.append(s)})}
 async function hash(f){let b=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function parse(t){
- const lines=t.split(/\n/).map(x=>x.trim()).filter(Boolean),items=[];
+ const lines=t.split(/\\n/).map(x=>x.trim()).filter(Boolean),items=[];
  let seller='';
- const headings=['ANOTACOES','SUCATA','MODS','ARMAS','ARMADURAS','COMIDA','AJUDA'];
+ const headings=['ANOTACOES','SUCATA','MODS','ARMAS','ARMADURAS','COMIDA','AJUDA','PESO','INVENTARIO','INVENTÁRIO'];
+ // O cabeçalho do vendedor costuma ser uma linha isolada em caixa alta.
+ // Ignora títulos e linhas de peso/rodapé para não confundi-las com o jogador.
  for(const l of lines){
-  const clean=l.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z]/g,'');
-  const tagged=l.match(/(?:vendedor|jogador|vendor|player)\s*[:\-]\s*([\w.-]+)/i);
+  const upper=l.toUpperCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
+  if(/\\b(PESO|PES0|INVENTARIO|INVENTÁRIO|VALOR TOTAL)\\b/i.test(upper))continue;
+  const tagged=l.match(/(?:vendedor|jogador|vendor|player)\\s*[:\\-]\\s*([\\w.-]+)/i);
+  const compact=l.replace(/[^A-Z0-9_]/g,'');
   const header=(l.match(/[A-Z][A-Z0-9]{2,}(?:_[A-Z0-9]+)+/)||[])[0] ||
-    (/^[A-Z0-9_]{4,24}$/.test(l.replace(/[^A-Z0-9_]/g,''))?l.replace(/[^A-Z0-9_]/g,''):'');
+    (/^[A-Z0-9_]{4,24}$/.test(compact)&&!/^\\d+$/.test(compact)?compact:'');
   if(tagged){seller=tagged[1];break}
-  if(header&&!headings.includes(header))seller=header;
+  if(header&&!headings.includes(header)&&!/^\\d/.test(header))seller=header;
  }
  for(const original of lines){
-  let line=original.replace(/(?<=\d)[Oo](?=\d)/g,'0');
-  const matches=[...line.matchAll(/\d[\d., ]{2,8}/g)];
+  const upper=original.toUpperCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
+  if(/\\b(PESO|PES0|INVENTARIO|INVENTÁRIO|VALOR TOTAL)\\b/i.test(upper))continue;
+  let line=original.replace(/(?<=\\d)[Oo](?=\\d)/g,'0');
+  const matches=[...line.matchAll(/\\d[\\d., ]{2,8}/g)];
   if(!matches.length)continue;
   let chosen=null,price=0;
   for(let j=matches.length-1;j>=0;j--){
-   const n=Number(matches[j][0].replace(/\D/g,''));
+   const n=Number(matches[j][0].replace(/\\D/g,''));
    if(n>=1&&n<=40000){chosen=matches[j];price=n;break}
   }
   if(!chosen)continue;
-  let left=line.slice(0,chosen.index).trim().replace(/[\s¢©©Cc]+$/,'').trim();
-  const sm=left.match(/^\s*((?:[★☆*%•·]\s*){1,5})/);
-  const stars=sm?Math.min(5,(sm[1].match(/[★☆*%•·]/g)||[]).length):0;
-  if(sm)left=left.slice(sm[0].length).trim();
-  left=left.replace(/^[|:;.,\-_*%•·]+/,'').trim();
+  let left=line.slice(0,chosen.index).trim().replace(/[\\s¢©©Cc]+$/,'').trim();
+  // Estrelas podem virar %, *, ★ etc. Outros sinais iniciais (—, -, ×, |)
+  // são ruído do OCR: removemos, mas não os contamos como estrelas.
+  const prefix=left.match(/^[^\\p{L}\\p{N}]*/u)?.[0]||'';
+  const stars=Math.min(4,(prefix.match(/[★☆*%•·]/g)||[]).length);
+  left=left.slice(prefix.length).trim();
+  left=left.replace(/^[^\\p{L}\\p{N}]+/u,'').trim();
   let quantity=1;
-  const qm=left.match(/\s*\((\d{1,3})\)\s*$/);
+  const qm=left.match(/\\s*\\((\\d{1,3})\\)\\s*$/);
   if(qm){quantity=Math.max(1,Number(qm[1]));left=left.slice(0,qm.index).trim()}
-  if(left.length>=2&&!/^\d+[\/\d\s\[\]]*$/.test(left))items.push({name:left,stars,quantity,price});
+  if(left.length>=2&&!/^\\d+[\\/\\d\\s\\[\\]]*$/.test(left))items.push({name:left,stars,quantity,price});
  }
  return {seller,items};
 }
