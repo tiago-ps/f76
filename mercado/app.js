@@ -41,7 +41,7 @@ function parse(t){
   if(!pm)continue;
   let price=Number(pm[1].replace(/\D/g,''));
   if(!price||price>40000)continue;
-  let left=l.slice(0,pm.index+pm[0].length-pm[0].trimStart().length).trim();
+  let left=l.slice(0,pm.index).trim();
   left=left.replace(/[\s¢©C]+$/i,'').trim();
   // Estrelas podem ser reconhecidas como ★, *, % ou pequenos pontos.
   let starMatch=left.match(/^\s*((?:[★☆*%•·]\s*){1,5})/);
